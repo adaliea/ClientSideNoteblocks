@@ -40,17 +40,18 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # Each job only includes the loader it runs (-Ploaders), so it skips setting up the others.
         include:
           # Hits note blocks in a test world and checks the sounds. See fabric/src/gametest.
           - name: Fabric client game test
-            task: ':fabric:runClientGameTest'
+            task: ':fabric:runClientGameTest -Ploaders=fabric'
             run_dir: fabric/build/run/clientGameTest
           # Starts the client, checks that the mod is set up and quits. See SmokeTest.
           - name: NeoForge smoke test
-            task: ':neoforge:runClient -PsmokeTest'
+            task: ':neoforge:runClient -PsmokeTest -Ploaders=neoforge'
             run_dir: neoforge/build/run/smokeTest
           - name: Forge smoke test
-            task: ':forge:runClient -PsmokeTest'
+            task: ':forge:runClient -PsmokeTest -Ploaders=forge'
             run_dir: forge/build/run/smokeTest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

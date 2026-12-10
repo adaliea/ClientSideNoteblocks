@@ -20,6 +20,15 @@ plugins {
 
 rootProject.name = 'ClientSideNoteblocks'
 include('common')
-include('fabric')
-include('neoforge')
-include('forge')
+
+// -Ploaders=fabric,neoforge includes only those loaders, which skips setting up the others. Setting up Forge takes
+// minutes without a Gradle cache. All loaders are included by default.
+def allLoaders = ['fabric', 'neoforge', 'forge']
+def loaders = providers.gradleProperty('loaders')
+        .map { value -> value.split(',')*.trim().findAll() }
+        .getOrElse(allLoaders)
+def unknownLoaders = loaders - allLoaders
+if (unknownLoaders) {
+    throw new GradleException("Unknown loaders in -Ploaders: ${unknownLoaders.join(', ')}. Choose from ${allLoaders.join(', ')}.")
+}
+loaders.each { include(it) }

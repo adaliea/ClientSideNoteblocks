@@ -9,7 +9,7 @@ Modrinth: https://modrinth.com/mod/clientsidenoteblocks
 Maintainers: see [Publishing](.github/PUBLISHING.md) for the manual release workflow and token setup.
 
 # Building
-`./gradlew build` builds every loader. The jars are written to `fabric/build/libs`, `neoforge/build/libs`, and `forge/build/libs`. Shared code is in `common`; each loader project only contains its entrypoint and metadata. Use `./gradlew :<loader>:runClient` to start a development client.
+`./gradlew build` builds every loader. The jars are written to `fabric/build/libs`, `neoforge/build/libs`, and `forge/build/libs`. Shared code is in `common`; each loader project only contains its entrypoint and metadata. Use `./gradlew :<loader>:runClient` to start a development client. Add `-Ploaders=fabric` (or a comma-separated list) to only set up some loaders, which is much faster than setting up all of them.
 
 # Testing
 CI runs these on every push and pull request. Run locally, each one opens a game window until it finishes.
