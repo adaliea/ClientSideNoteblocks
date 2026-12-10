@@ -1,0 +1,27 @@
+plugins {
+    id 'multiloader-loader'
+    id 'net.neoforged.moddev'
+}
+
+neoForge {
+    version = neoforge_version
+    runs {
+        client {
+            client()
+            gameDirectory = file('run')
+        }
+    }
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+        }
+    }
+}
+
+// Cloth Config backed code shared with the other loader that ships Cloth Config.
+sourceSets.main.java.srcDir(project(':common').file('src/cloth/java'))
+
+dependencies {
+    implementation "me.shedaniel.cloth:cloth-config-neoforge:${cloth_config_version}"
+    jarJar "me.shedaniel.cloth:cloth-config-neoforge:${cloth_config_version}"
+}

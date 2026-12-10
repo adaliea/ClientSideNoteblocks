@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "id": "${mod_id}",
+  "version": "${version}",
+  "name": "${mod_name}",
+  "description": "${mod_description}",
+  "authors": [
+    "${mod_author}"
+  ],
+  "contact": {
+    "homepage": "https://dacubeking.com/",
+    "sources": "https://github.com/DaCubeKing/ClientSideNoteblocks/",
+    "issues": "https://github.com/DaCubeKing/ClientSideNoteblocks/issues"
+  },
+  "license": "${license}",
+  "icon": "assets/clientsidenoteblocks/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "me.dacubeking.clientsidenoteblocks.fabric.ClientSideNoteblocksFabric"
+    ],
+    "modmenu": [
+      "me.dacubeking.clientsidenoteblocks.fabric.ModMenu"
+    ]
+  },
+  "mixins": [
+    "clientsidenoteblocks.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "fabric-key-mapping-api-v1": "*",
+    "fabric-lifecycle-events-v1": "*",
+    "minecraft": "~${minecraft_version}",
+    "java": ">=${java_version}"
+  },
+  "suggests": {
+    "modmenu": ">=4.1.0"
+  }
+}

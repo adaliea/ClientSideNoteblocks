@@ -1,10 +1,25 @@
 pluginManagement {
     repositories {
-        mavenCentral()
-        maven {
-            name = 'Fabric'
-            url = 'https://maven.fabricmc.net/'
+        exclusiveContent {
+            forRepository {
+                maven {
+                    name = 'Fabric'
+                    url = 'https://maven.fabricmc.net/'
+                }
+            }
+            filter { includeGroupAndSubgroups('net.fabricmc') }
         }
+        mavenCentral()
         gradlePluginPortal()
     }
 }
+
+plugins {
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
+
+rootProject.name = 'ClientSideNoteblocks'
+include('common')
+include('fabric')
+include('neoforge')
+include('forge')

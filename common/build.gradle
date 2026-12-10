@@ -1,0 +1,32 @@
+// Loader-independent code, compiled against vanilla Minecraft. Its sources and resources are
+// compiled into each loader jar, so nothing here may reference a loader API or a library that
+// is not present on every loader. Code that needs Cloth Config lives in src/cloth/java and is only
+// compiled into the loaders that ship Cloth Config (see their build.gradle).
+plugins {
+    id 'multiloader-common'
+    id 'net.neoforged.moddev'
+}
+
+neoForge {
+    neoFormVersion = neo_form_version
+}
+
+dependencies {
+    compileOnly 'org.spongepowered:mixin:0.8.7'
+}
+
+configurations {
+    commonJava {
+        canBeResolved = false
+        canBeConsumed = true
+    }
+    commonResources {
+        canBeResolved = false
+        canBeConsumed = true
+    }
+}
+
+artifacts {
+    commonJava sourceSets.main.java.sourceDirectories.singleFile
+    commonResources sourceSets.main.resources.sourceDirectories.singleFile
+}

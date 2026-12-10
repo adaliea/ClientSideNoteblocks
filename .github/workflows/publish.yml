@@ -32,12 +32,11 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     outputs:
       version: ${{ steps.metadata.outputs.version }}
       minecraft: ${{ steps.metadata.outputs.minecraft }}
-      jar: ${{ steps.metadata.outputs.jar }}
-      platforms: ${{ steps.metadata.outputs.platforms }}
+      matrix: ${{ steps.metadata.outputs.matrix }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -58,6 +57,8 @@ jobs:
           import json
           import os
           import re
+          import shutil
+          import tomllib
           import zipfile
           from pathlib import Path
 
@@ -68,35 +69,74 @@ jobs:
                   properties[key.strip()] = value.strip()
           version = properties['mod_version']
           minecraft = properties['minecraft_version']
-          archive = properties['archives_base_name']
-          for value in (version, minecraft, archive):
+          minecraft_range = properties['minecraft_version_range']
+          mod_id = properties['mod_id']
+          for value in (version, minecraft, mod_id):
               if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._+-]*', value):
                   raise SystemExit(f'Invalid release metadata: {value!r}')
-          jar = f'{archive}-{version}.jar'
-          with zipfile.ZipFile(Path('build/libs') / jar) as artifact:
-              metadata = json.loads(artifact.read('fabric.mod.json'))
-          if metadata['version'] != version:
-              raise SystemExit('Built mod version differs from gradle.properties')
-          if metadata['depends']['minecraft'] != f'~{minecraft}':
-              raise SystemExit('Update fabric.mod.json to match minecraft_version')
+          if not minecraft_range.startswith(f'[{minecraft},'):
+              raise SystemExit('minecraft_version_range must start at minecraft_version')
+
+          # Dependencies per loader, in mc-publish format.
+          cloth = 'cloth-config(embedded){modrinth:9s6osm5g}{curseforge:348521}'
+          loaders = {
+              'fabric': dict(name='Fabric', dependencies='\n'.join([
+                  'fabric-api(required){modrinth:P7dR8mSH}{curseforge:306612}',
+                  'modmenu(optional){modrinth:mOgUt4GM}{curseforge:308702}',
+                  cloth])),
+              'neoforge': dict(name='NeoForge', dependencies=cloth),
+              'forge': dict(name='Forge', dependencies=''),
+          }
+
+          def toml_dependency(metadata, dependency):
+              for entry in metadata['dependencies'][mod_id]:
+                  if entry['modId'] == dependency:
+                      return entry
+              raise SystemExit(f'Missing {dependency} dependency in mod metadata')
+
+          for loader, info in loaders.items():
+              jar = Path(loader) / 'build' / 'libs' / f'{mod_id}-{loader}-{version}.jar'
+              with zipfile.ZipFile(jar) as artifact:
+                  if loader == 'fabric':
+                      metadata = json.loads(artifact.read('fabric.mod.json'))
+                      built_version = metadata['version']
+                      built_minecraft = metadata['depends']['minecraft']
+                      expected_minecraft = f'~{minecraft}'
+                  else:
+                      name = 'neoforge.mods.toml' if loader == 'neoforge' else 'mods.toml'
+                      metadata = tomllib.loads(artifact.read(f'META-INF/{name}').decode())
+                      built_version = metadata['mods'][0]['version']
+                      built_minecraft = toml_dependency(metadata, 'minecraft')['versionRange']
+                      expected_minecraft = minecraft_range
+              if built_version != version:
+                  raise SystemExit(f'Built {loader} mod version differs from gradle.properties')
+              if built_minecraft != expected_minecraft:
+                  raise SystemExit(f'{loader} Minecraft dependency {built_minecraft!r} does not match gradle.properties')
+              Path('dist').mkdir(exist_ok=True)
+              shutil.copy(jar, 'dist')
+              info['jar'] = jar.name
+
           target = os.environ['PUBLISH_TARGET']
           platforms = ['modrinth', 'curseforge'] if target == 'both' else [target]
           if any(platform not in ('modrinth', 'curseforge') for platform in platforms):
               raise SystemExit('Invalid publishing target')
-          platforms = [dict(platform=platform, token=f'{platform.upper()}_TOKEN')
-                       for platform in platforms]
+          matrix = [dict(platform=platform, token=f'{platform.upper()}_TOKEN', loader=loader,
+                         loader_name=info['name'], jar=info['jar'],
+                         dependencies=info['dependencies'])
+                    for platform in platforms for loader, info in loaders.items()]
           with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
               for key, value in dict(version=version, minecraft=minecraft,
-                                     jar=jar, platforms=json.dumps(platforms)).items():
+                                     matrix=json.dumps(matrix)).items():
                   print(f'{key}={value}', file=output)
           with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
-              summary.write(f'Built **{jar}** for Minecraft **{minecraft}** (Fabric).\n')
+              for loader, info in loaders.items():
+                  summary.write(f'Built **{info["jar"]}** for Minecraft **{minecraft}** ({info["name"]}).\n')
           PY
-      - name: Save installable mod jar
+      - name: Save installable mod jars
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: mod-jar
-          path: build/libs/${{ steps.metadata.outputs.jar }}
+          name: mod-jars
+          path: dist/*.jar
           if-no-files-found: error
 
   publish:
@@ -107,7 +147,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(needs.build.outputs.platforms) }}
+        include: ${{ fromJSON(needs.build.outputs.matrix) }}
     steps:
       - name: Check publishing token
         env:
@@ -120,26 +160,24 @@ jobs:
           fi
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
-          name: mod-jar
+          name: mod-jars
           path: dist
-      - name: Publish to ${{ matrix.platform }}
+      - name: Publish ${{ matrix.loader_name }} jar to ${{ matrix.platform }}
         uses: Kira-NT/mc-publish@52307b03863581dec6b652b83e597aec02ebb075 # v3.3
         with:
           modrinth-id: ${{ matrix.platform == 'modrinth' && 'flmhXQgb' || '' }}
           modrinth-token: ${{ matrix.platform == 'modrinth' && secrets.MODRINTH_TOKEN || '' }}
           curseforge-id: ${{ matrix.platform == 'curseforge' && '473175' || '' }}
           curseforge-token: ${{ matrix.platform == 'curseforge' && secrets.CURSEFORGE_TOKEN || '' }}
-          files: dist/${{ needs.build.outputs.jar }}
-          name: ClientSideNoteblocks ${{ needs.build.outputs.version }} for Minecraft ${{ needs.build.outputs.minecraft }}
-          version: ${{ needs.build.outputs.version }}
+          files: dist/${{ matrix.jar }}
+          name: ClientSideNoteblocks ${{ needs.build.outputs.version }} (${{ matrix.loader_name }}) for Minecraft ${{ needs.build.outputs.minecraft }}
+          # Modrinth version numbers must be unique within the project, so each loader gets a suffix.
+          version: ${{ needs.build.outputs.version }}+${{ matrix.loader }}
           version-type: ${{ inputs.release_type }}
           changelog: ${{ inputs.changelog }}
-          loaders: fabric
+          loaders: ${{ matrix.loader }}
           environment: client
           game-versions: ${{ needs.build.outputs.minecraft }}
           game-version-filter: none
           java: '25'
-          dependencies: |
-            fabric-api(required){modrinth:P7dR8mSH}{curseforge:306612}
-            modmenu(optional){modrinth:mOgUt4GM}{curseforge:308702}
-            cloth-config(embedded){modrinth:9s6osm5g}{curseforge:348521}
+          dependencies: ${{ matrix.dependencies }}

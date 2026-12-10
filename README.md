@@ -8,14 +8,19 @@ Modrinth: https://modrinth.com/mod/clientsidenoteblocks
 
 Maintainers: see [Publishing](.github/PUBLISHING.md) for the manual release workflow and token setup.
 
+# Building
+`./gradlew build` builds every loader. The jars are written to `fabric/build/libs`, `neoforge/build/libs`, and `forge/build/libs`. Shared code is in `common`; each loader project only contains its entrypoint and metadata. Use `./gradlew :<loader>:runClient` to start a development client.
+
 # About 
 So I was trying to play a noteblock song in skywars, but playing the song with all of the lag that was caused by my ping made it too hard to play. In the past, I would just mute my sounds in-game and play. This mod will eliminate the lag by having the client play the sound. This also even helps reduce lag when playing noteblocks in singleplayer!
 
 Example (Video I made using this mod):
 https://youtu.be/5kv47QA2lTo
 
-To use this mod simply add the mods to your mods folder. You will also need to install the fabric API.
+This mod is available for Fabric, NeoForge, and Forge. Download the version for your loader and add it to your mods folder. On Fabric, you will also need to install the Fabric API.
 The mod will automatically prevent unwanted sounds -- duplicate sounds from the server and block break sounds on noteblocks from playing. Once you install the mod it will immediately work and nothing needs to be configured!
+
+Settings are stored in `config/clientsidenoteblocks.json`. On Fabric (with Mod Menu) and NeoForge they can also be changed in game from the mod list. Forge has no in-game settings screen, so edit the file there.
 
 If you want to support me you can subscribe to my youtube channel: https://www.youtube.com/DaCubeKing
 If you use this mod while making a video it would be greatly appreciated if you link to this mod and/or my youtube channel in the description. :)

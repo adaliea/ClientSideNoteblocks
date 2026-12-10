@@ -1,0 +1,72 @@
+// Shared configuration for every subproject.
+plugins {
+    id 'java-library'
+}
+
+version = mod_version
+group = maven_group
+
+base {
+    archivesName = "${mod_id}-${project.name}"
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(java_version as int)
+    withSourcesJar()
+}
+
+repositories {
+    mavenCentral()
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'Sponge'
+                url = 'https://repo.spongepowered.org/repository/maven-public'
+            }
+        }
+        filter { includeGroupAndSubgroups('org.spongepowered') }
+    }
+    maven {
+        name = 'Shedaniel'
+        url = 'https://maven.shedaniel.me/'
+    }
+    maven {
+        name = 'TerraformersMC'
+        url = 'https://maven.terraformersmc.com/releases'
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = java_version as int
+}
+
+tasks.withType(Jar).configureEach {
+    from(rootProject.file('LICENSE.md')) {
+        rename { "LICENSE_${mod_id}.md" }
+    }
+}
+
+processResources {
+    def expandProps = [
+            'version'               : version,
+            'mod_id'                : mod_id,
+            'mod_name'              : mod_name,
+            'mod_author'            : mod_author,
+            'mod_description'       : mod_description,
+            'license'               : license,
+            'java_version'          : java_version,
+            'mixin_compatibility_level': mixin_compatibility_level,
+            'minecraft_version'     : minecraft_version,
+            'minecraft_version_range': minecraft_version_range,
+            'loader_version'        : loader_version,
+            'neoforge_version'      : neoforge_version,
+            'forge_version'         : forge_version,
+            'cloth_config_version'  : cloth_config_version,
+    ]
+    inputs.properties(expandProps)
+
+    filesMatching(['META-INF/mods.toml', 'META-INF/neoforge.mods.toml', 'fabric.mod.json', 'pack.mcmeta', '*.mixins.json']) {
+        expand expandProps
+    }
+}

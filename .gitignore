@@ -114,6 +114,9 @@ gradle-app.setting
 # Common working directory
 run/
 
+# Jars collected by the publish workflow
+/dist/
+
 # Avoid ignoring Gradle wrapper jar file (.jar files are usually ignored)
 !gradle-wrapper.jar
 
