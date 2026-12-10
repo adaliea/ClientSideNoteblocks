@@ -42,7 +42,10 @@ dependencies {
 loom {
     runs {
         configureEach {
-            runDir('run')
+            // The client game test keeps its own directory, because Loom deletes it before every test run.
+            if (name != 'clientGameTest') {
+                runDir('run')
+            }
         }
     }
 }
