@@ -57,7 +57,8 @@ public class ClientSideNoteblocksClient {
     public static String namespace = "clientsidenoteblocks";
     public static final Identifier KEYBIND_CATEGORY_ID = Identifier.fromNamespaceAndPath(namespace, "keybinds");
 
-    private static KeyMapping toggleKeybind;
+    // Package-private so SmokeTest can check that it was registered.
+    static KeyMapping toggleKeybind;
 
     public static void init(ModSettings settings) {
         config = settings;
@@ -74,6 +75,10 @@ public class ClientSideNoteblocksClient {
     }
 
     public static void onEndClientTick(Minecraft client) {
+        if (SmokeTest.ENABLED) {
+            SmokeTest.onEndClientTick(client);
+        }
+
         while (toggleKeybind.consumeClick()) {
             if (client.player == null) return;
 

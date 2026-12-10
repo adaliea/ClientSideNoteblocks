@@ -10,7 +10,14 @@ minecraft {
             // Mixin configs are read from the jar manifest, which runs from the IDE do not use.
             args "--mixin.config=${mod_id}.mixins.json"
         }
-        register('client')
+        register('client') {
+            // With -PsmokeTest, checks that the mod is set up and quits. See SmokeTest. This is not a separate run
+            // because ForgeGradle only sets up runs named after Forge's own run configurations.
+            if (providers.gradleProperty('smokeTest').present) {
+                workingDir = layout.buildDirectory.dir('run/smokeTest')
+                systemProperty 'clientsidenoteblocks.smokeTest', 'true'
+            }
+        }
     }
 }
 

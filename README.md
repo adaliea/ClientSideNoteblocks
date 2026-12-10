@@ -11,6 +11,11 @@ Maintainers: see [Publishing](.github/PUBLISHING.md) for the manual release work
 # Building
 `./gradlew build` builds every loader. The jars are written to `fabric/build/libs`, `neoforge/build/libs`, and `forge/build/libs`. Shared code is in `common`; each loader project only contains its entrypoint and metadata. Use `./gradlew :<loader>:runClient` to start a development client.
 
+# Testing
+CI runs these on every push and pull request. Run locally, each one opens a game window until it finishes.
+- `./gradlew :fabric:runClientGameTest` runs the Fabric client game test in `fabric/src/gametest`. It hits note blocks in a test world, including with simulated latency, and checks which sounds play. The mod logic it covers is shared by every loader.
+- `./gradlew :neoforge:runClient :forge:runClient -PsmokeTest` starts the NeoForge and Forge clients, checks that the mod's settings, key mapping and mixins are set up, and quits. These loaders have no client test framework, so this only checks that the mod loads.
+
 # About 
 So I was trying to play a noteblock song in skywars, but playing the song with all of the lag that was caused by my ping made it too hard to play. In the past, I would just mute my sounds in-game and play. This mod will eliminate the lag by having the client play the sound. This also even helps reduce lag when playing noteblocks in singleplayer!
 

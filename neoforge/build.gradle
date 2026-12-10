@@ -9,6 +9,11 @@ neoForge {
         client {
             client()
             gameDirectory = file('run')
+            // With -PsmokeTest, checks that the mod is set up and quits. See SmokeTest.
+            if (providers.gradleProperty('smokeTest').present) {
+                gameDirectory = file('build/run/smokeTest')
+                systemProperty 'clientsidenoteblocks.smokeTest', 'true'
+            }
         }
     }
     mods {

@@ -1,0 +1,85 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build
+    # Pushes to this repository already run CI, so only run pull requests from forks.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@9c971963bec38e04b3d30dcc455b5382be2fdbfb # v6.3.0
+      - name: Build all loaders
+        run: ./gradlew build --no-daemon
+
+  client:
+    name: ${{ matrix.name }}
+    # Pushes to this repository already run CI, so only run pull requests from forks.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Hits note blocks in a test world and checks the sounds. See fabric/src/gametest.
+          - name: Fabric client game test
+            task: ':fabric:runClientGameTest'
+            run_dir: fabric/build/run/clientGameTest
+          # Starts the client, checks that the mod is set up and quits. See SmokeTest.
+          - name: NeoForge smoke test
+            task: ':neoforge:runClient -PsmokeTest'
+            run_dir: neoforge/build/run/smokeTest
+          - name: Forge smoke test
+            task: ':forge:runClient -PsmokeTest'
+            run_dir: forge/build/run/smokeTest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@9c971963bec38e04b3d30dcc455b5382be2fdbfb # v6.3.0
+      # The game needs a display. Xvfb provides one, and Mesa renders OpenGL in software.
+      - name: Install Xvfb and Mesa
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends xvfb libgl1 libegl1 libgl1-mesa-dri libglx-mesa0 libegl-mesa0
+      - name: Run ${{ matrix.name }}
+        # The game can wait on an error dialog when it fails to start, so stop it well before the job timeout.
+        timeout-minutes: 15
+        env:
+          # Xvfb's GLX has no visual matching what Minecraft's OpenGL backend asks for, so create the context with EGL.
+          SDL_VIDEO_FORCE_EGL: '1'
+        run: xvfb-run --auto-servernum --server-args='-screen 0 1280x720x24' ./gradlew ${{ matrix.task }} --no-daemon
+      - name: Save game logs
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: ${{ matrix.name }} logs
+          path: |
+            ${{ matrix.run_dir }}/logs
+            ${{ matrix.run_dir }}/crash-reports
+            ${{ matrix.run_dir }}/screenshots
+          if-no-files-found: ignore

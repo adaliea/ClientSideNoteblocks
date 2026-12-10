@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "clientsidenoteblocks-gametest",
+  "version": "1.0.0",
+  "name": "ClientSideNoteblocks game tests",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": [
+      "me.dacubeking.clientsidenoteblocks.gametest.NoteBlockClientGameTest"
+    ]
+  },
+  "mixins": [
+    "clientsidenoteblocks-gametest.mixins.json"
+  ],
+  "depends": {
+    "clientsidenoteblocks": "*",
+    "fabric-client-gametest-api-v1": "*"
+  }
+}

@@ -6,6 +6,17 @@ plugins {
 // Cloth Config backed code shared with the other loader that ships Cloth Config.
 sourceSets.main.java.srcDir(project(':common').file('src/cloth/java'))
 
+// Client game tests in src/gametest, run with ./gradlew :fabric:runClientGameTest.
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = "${mod_id}-gametest"
+        enableGameTests = false
+        enableClientGameTests = true
+        eula = true
+    }
+}
+
 dependencies {
     minecraft "com.mojang:minecraft:${minecraft_version}"
     implementation "net.fabricmc:fabric-loader:${loader_version}"
@@ -23,6 +34,9 @@ dependencies {
         exclude(group: "net.fabricmc.fabric-api")
     }
     include("me.shedaniel.cloth:cloth-config-fabric:${cloth_config_version}")
+
+    gametestImplementation fabricApi.module("fabric-client-gametest-api-v1", fabric_version)
+    gametestRuntimeOnly fabricApi.module("fabric-resource-loader-v1", fabric_version)
 }
 
 loom {
